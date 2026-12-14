@@ -4,7 +4,7 @@ import requests
 from xml.etree import ElementTree
 import consts
 from models import SessionLoginCap, SessionLogin
-from helpers import sha256, xmlBuilder
+from helpers import sha256, xmlBuilder, logSearch
 from errors import errors
 from datetime import datetime
 import logging
@@ -288,10 +288,13 @@ class HikAxPro:
     def repeater_status(self):
         return self._base_json_request(f"http://{self.host}{consts.Endpoints.RepeaterStatus}")
 
-    def make_request(self, endpoint, method, data=None, is_json=False):
+    def make_request(self, endpoint, method, data=None, is_json=False, extra_headers=None):
         response = None
         for attempt in range(MAX_AUTH_RETRIES + 1):
-            headers = {"Cookie": self._cookie}
+            headers = {}
+            if extra_headers:
+                headers.update(extra_headers)
+            headers["Cookie"] = self._cookie
             if self.user_level is not None:
                 headers["X-Userlevel"] = str(self.user_level)
 
@@ -324,3 +327,67 @@ class HikAxPro:
                 return response
 
         return response
+
+    def log_search(
+        self,
+        start_time: Union[datetime, str],
+        end_time: Union[datetime, str],
+        *,
+        search_result_position: int = 0,
+        max_results: int = consts.LOG_SEARCH_DEFAULT_MAX_RESULTS,
+        search_id: Optional[str] = None,
+        major_type: Optional[str] = None,
+        minor_type: Optional[str] = None,
+    ):
+        """Read one page of panel log history.
+
+        Posts XML to /ISAPI/ContentMgmt/logSearch and returns that page only.
+        When page.more is true, call again with the same search_id and
+        page.next_search_position. This method does not poll.
+
+        start_time and end_time are the panel wall clock. A naive datetime is
+        sent as YYYY-MM-DDTHH:MM:SSZ, matching the web UI, which appends Z and
+        does not convert time zones. Live panel verification is still outstanding.
+        """
+        logSearch.validate_page(search_result_position, max_results)
+        start_text = logSearch.format_log_search_time(start_time)
+        end_text = logSearch.format_log_search_time(end_time)
+        if end_text < start_text:
+            raise ValueError("end_time must not be earlier than start_time")
+        request_id = logSearch.normalize_search_id(search_id)
+        meta_id = logSearch.build_meta_id(major_type, minor_type)
+        body = logSearch.build_log_search_body(
+            request_id,
+            meta_id,
+            start_text,
+            end_text,
+            max_results,
+            search_result_position,
+        )
+        endpoint = f"http://{self.host}{consts.Endpoints.LogSearch}"
+        response = self.make_request(
+            endpoint,
+            consts.Method.POST,
+            data=body,
+            extra_headers={"Content-Type": "application/xml; charset=UTF-8"},
+        )
+        if response is None:
+            raise errors.LogSearchError("log search request was not sent")
+        if response.status_code != 200:
+            raise errors.LogSearchError(
+                f"log search failed ({logSearch.failure_detail(response.content, response.status_code)})"
+            )
+        page = logSearch.parse_log_search_response(
+            response.content,
+            request_id,
+            search_result_position,
+            max_results,
+        )
+        _LOGGER.debug(
+            "log_search http=%s status=%s matches=%s continuation=%s",
+            response.status_code,
+            page.response_status,
+            page.num_of_matches if page.num_of_matches is not None else len(page.items),
+            page.response_status_strg,
+        )
+        return page

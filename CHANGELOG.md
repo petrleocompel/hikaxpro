@@ -1,5 +1,8 @@
 # Changelog
 
+## v2.4.0
+- **feat**: add opt-in read-only `log_search()` for one page of panel log history (`POST /ISAPI/ContentMgmt/logSearch`).
+
 ## v2.3.1
 - **fix**: stop unbounded 401 reconnect recursion when re-auth fails (hikaxpro_hacs#212)
 - **fix**: null-safe `connect()` when session capabilities are unavailable

@@ -42,6 +42,8 @@ class Endpoints:
     OutputConfig = "/ISAPI/SecurityCP/Configuration/outputs"
     SirensConfig = "/ISAPI/SecurityCP/Configuration/wirelessSiren"
     OutputControl = "/ISAPI/SecurityCP/control/outputs/{}"
+    # Read-only log history. POST XML, no format=json query.
+    LogSearch = "/ISAPI/ContentMgmt/logSearch"
 
 
 class Method:
@@ -55,3 +57,10 @@ XML_SERIALIZABLE_NAMES = ["SessionLogin", "userName", "password", "sessionID", "
 
 
 XML_SCHEMA = "http://www.hikvision.com/ver20/XMLSchema"
+# Log search request namespace used by the panel web UI.
+ISAPI_XML_SCHEMA = "http://www.isapi.org/ver20/XMLSchema"
+# XML_CMSearchDescription spells the offset tag this way. Keep the missing "i".
+LOG_SEARCH_POSITION_TAG = "searchResultPostion"
+LOG_SEARCH_META_ROOT = "log.hikvision.com"
+LOG_SEARCH_DEFAULT_MAX_RESULTS = 40
+LOG_SEARCH_MAX_RESULTS = 40

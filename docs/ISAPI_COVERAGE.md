@@ -119,8 +119,18 @@ methods or constants show client coverage only.
 Both panels declare `SecurityCPCap.isSptLogSearch`. UI chunk 10 uses
 `POST /ISAPI/ContentMgmt/logSearch` with XML `CMSearchDescription` and reads
 `searchMatchItem` entries. The UI uses `log.hikvision.com` for the general
-log query outside the receiver branch. Validate this as a history query
-before adding a client method. The summaries contain no log responses.
+log query outside the receiver branch. The synchronous client exposes that
+query through `log_search()`, which returns one page per call. The position
+element is spelled `searchResultPostion` in both the UI and the guide's
+`XML_CMSearchDescription`.
+
+A separate read-only check on A returned HTTP 200 for a 24-hour query
+with `maxResults=3`. All three entries had a time and a metadata ID, and
+the response indicated `MORE`. The check stopped after one page. No entries
+were retained. Time zone interpretation, continuation, filters and behavior
+on B remain unverified on hardware. The client advances by the actual page
+length to avoid skipping entries on short pages. The UI advances by its
+configured page size.
 
 The WebSocket code in the common bundle requires both
 `deviceType == "NetworkReceiver"` and `isSupportAlarmInfoSearch` from the
