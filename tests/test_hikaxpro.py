@@ -57,7 +57,9 @@ def test_encodePassword_Irrevesible(theaxpro):
 
     encodedPassword = theaxpro.encode_password(sessionCap)
 
-    assert encodedPassword == "777b95a40f8b5b9ca25101d3c73168adb340f2001b611a74104c34352962d647"
+    # hashlib.sha256 of username+salt+password, then username+salt2+that,
+    # then that+challenge, then 98 more rounds (range 2..iterations).
+    assert encodedPassword == "8066da460542906bf6b4d0db45226ca1cfd786683f0c37499dac8948fd69fcf6"
 
 
 def test_encodePassword_Irrevesible_olderVersion():
@@ -67,11 +69,14 @@ def test_encodePassword_Irrevesible_olderVersion():
     iteration = 100
     salt = "bef6d541c1ac37f74d90b9d3dc642ab6ea54b17d653b10f24464867b6dbeacb5"
     salt2 = None
-    sessionCap = SessionLoginCap.SessionLoginCap(sessionID, "2.1", challange, salt, salt2, True, iteration)
+    # Version "2" selects the irreversible encoder that ignores salt2.
+    sessionCap = SessionLoginCap.SessionLoginCap(sessionID, "2", challange, salt, salt2, True, iteration)
 
     encodedPassword = theaxpro.encode_password(sessionCap)
 
-    assert encodedPassword == '86c59b2a28aafd52ccbd@a46f06200e50467cec0758eb32a8c5d5cce5b55abc'
+    # hashlib.sha256 of username+salt+password, then that+challenge,
+    # then 98 more rounds (range 2..iterations). salt2 is unused.
+    assert encodedPassword == "86c59b2a28aafd52fccbd0a46f06200e50467cec0758eb32a8c5d5cce5b55abc"
 
 def test_encodePassword_Not_Irreversible(theaxpro):
     sessionID = ''
@@ -82,7 +87,9 @@ def test_encodePassword_Not_Irreversible(theaxpro):
     sessionCap = SessionLoginCap.SessionLoginCap(sessionID, "2", challange, salt, salt2, False, iteration)
 
     encodedPassword = theaxpro.encode_password(sessionCap)
-    assert encodedPassword == "2b31a14ba59914a8e5e5510063e5d500ef322e76bc6c160df6a86b35c1e89ddd"
+    # hashlib.sha256(password) concatenated with the challenge, then hashed
+    # iterations-1 times.
+    assert encodedPassword == "79b8c7b38fcd5fee3921a87867228c2621a96fb6dba1ef627bd6ceca83c60684"
 
 @requests_mock.Mocker(kw='mock')
 def test_connect_successfull(theaxpro, **kwargs):  
@@ -163,12 +170,21 @@ def test_buildUrl_not_json(theaxpro):
     url = theaxpro.build_url("http://blabla.com", False)
     assert url == "http://blabla.com"
 
+def _assert_control_put(mock, url, invoke):
+    payload = {"statusCode": 1, "statusString": "OK"}
+    mock.put(url, json=payload, status_code=200, complete_qs=True)
+    assert invoke() == payload
+    assert mock.call_count == 1
+    sent = mock.last_request
+    assert sent.method == "PUT"
+    assert sent.url == url
+    assert not sent.body
+
+
 @requests_mock.Mocker(kw='mock')
-def test_arm_home(theaxpro, **kwargs):   
-    url = f"http://{theaxpro.host}{consts.Endpoints.Alarm_ArmHome}"
-    kwargs["mock"].put(url, status_code=200)
-    result = theaxpro.arm_home()
-    assert result is True
+def test_arm_home(theaxpro, **kwargs):
+    url = f"http://{theaxpro.host}/ISAPI/SecurityCP/control/arm/0xffffffff?ways=stay&format=json"
+    _assert_control_put(kwargs["mock"], url, theaxpro.arm_home)
 
 @pytest.mark.skip(reason="Integration test. Requires actual credentials.")
 def test_arm_home_integration(theaxpro):
@@ -177,11 +193,9 @@ def test_arm_home_integration(theaxpro):
     assert result is True
 
 @requests_mock.Mocker(kw='mock')
-def test_arm_away(theaxpro, **kwargs):    
-    url = f"http://{theaxpro.host}{consts.Endpoints.Alarm_ArmAway}"
-    kwargs["mock"].put(url, status_code=200)
-    result = theaxpro.arm_away()
-    assert result is True
+def test_arm_away(theaxpro, **kwargs):
+    url = f"http://{theaxpro.host}/ISAPI/SecurityCP/control/arm/0xffffffff?ways=away&format=json"
+    _assert_control_put(kwargs["mock"], url, theaxpro.arm_away)
 
 @pytest.mark.skip(reason="Integration test. Requires actual credentials.")
 def test_arm_away_integration(theaxpro):
@@ -190,11 +204,9 @@ def test_arm_away_integration(theaxpro):
     assert result is True
 
 @requests_mock.Mocker(kw='mock')
-def test_disarm(theaxpro, **kwargs):    
-    url = f"http://{theaxpro.host}{consts.Endpoints.Alarm_Disarm}"
-    kwargs["mock"].put(url, status_code=200)
-    result = theaxpro.disarm()
-    assert result is True
+def test_disarm(theaxpro, **kwargs):
+    url = f"http://{theaxpro.host}/ISAPI/SecurityCP/control/disarm/0xffffffff?format=json"
+    _assert_control_put(kwargs["mock"], url, theaxpro.disarm)
 
 @pytest.mark.skip(reason="Integration test. Requires actual credentials.")
 def test_disarm_integration(theaxpro):
