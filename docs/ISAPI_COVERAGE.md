@@ -114,6 +114,38 @@ methods or constants show client coverage only.
 | `outputStatus` | Guide POST, UI chunk 13 | `OutputStatus` constant. HACS has a search helper. |
 | `host`, `zones` | Guide POST | Conditional queries differ from the captured GETs. |
 
+## Event history and live updates
+
+Both panels declare `SecurityCPCap.isSptLogSearch`. UI chunk 10 uses
+`POST /ISAPI/ContentMgmt/logSearch` with XML `CMSearchDescription` and reads
+`searchMatchItem` entries. The UI uses `log.hikvision.com` for the general
+log query outside the receiver branch. Validate this as a history query
+before adding a client method. The summaries contain no log responses.
+
+The WebSocket code in the common bundle requires both
+`deviceType == "NetworkReceiver"` and `isSupportAlarmInfoSearch` from the
+configuration capabilities. The latter key is absent on both panels.
+The UI alias `SecurityCPCap` here maps to `Configuration/capabilities`,
+whereas the alias `securityCP` maps to the top-level `capabilities` route.
+Keep the documented HTTP stream independent of the receiver's UI code.
+
+## Offline firmware comparison
+
+Both local HIA H13 EN STD V1.2.9 ZIP archives passed CRC checks. Each
+contained a single `digicap.dav`. The identifiers below refer to that inner
+file. They allow comparison of copies and do not authenticate the publisher.
+
+| Archive build | Bytes | SHA-256 of digicap.dav |
+| --- | ---: | --- |
+| 231207 | 21,365,264 | `0e0b4240f3c1b0e6645c67b38ceff64b19003d7ddf36ea72c066b7a03b83b9a4` |
+| 240621 | 21,561,872 | `8b1d100dca7a6057cf2e3e32662b158577bf703a1943f11e79cde8235aa5d140` |
+
+Both packages differ from the installed build 230711. Neither inner file
+opened as an archive with 7-Zip. A plain byte search found no readable
+`infoWorker`, `alertStream`, `ISAPI/` or `Common/static` strings.
+The packaging prevents conclusions about embedded routes or assets from
+these checks. No image was installed or executed.
+
 ## Delivery order
 
 1. **Capability reads.** Add separate methods for the four capability roots
@@ -131,9 +163,9 @@ methods or constants show client coverage only.
    Test local channels without a model, unknown device types and multiple
    variants in one response. Add examples for readers, transmitters and output
    modules once populated samples exist.
-4. **Events.** Investigate the UI's WebSocket use of
-   `/ISAPI/Event/notification/alertStream` separately from the HTTP stream
-   in the general ISAPI guide §15.3.4. Verify event coverage, framing,
+4. **Events.** Prioritize the HTTP stream at
+   `/ISAPI/Event/notification/alertStream` in the general ISAPI guide §15.3.4.
+   Verify event coverage, framing,
    cancellation and reconnect behavior before proposing a streaming API.
    Keep the synchronous polling interface available.
 
