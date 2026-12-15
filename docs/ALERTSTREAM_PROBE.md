@@ -37,6 +37,14 @@ includes `PIR`, but a label alone cannot establish that the panel reports
 motion while disarmed. The tool distinguishes `cidEvent` and `CIDEvent`
 container names. Casing alone does not identify a transport.
 
+The [HTTP sample in HACS issue #143](https://github.com/petrleocompel/hikaxpro_hacs/issues/143#issuecomment-2539078982)
+pairs an active `cidEvent` with `CIDEvent.type = zoneAlarmTamper` while armed.
+The probe recognizes this nested token and shows the presence of fields
+such as `zone`, `system`, `code`, `trigger` and `upload`. Their values remain
+private. Repeated messages may describe one event. The label alone cannot
+identify a specific cause, confirm disarmed motion or establish when an alarm
+cleared. An inactive envelope without a nested type gives no such evidence.
+
 The XML root must be `EventNotificationAlert` for classification.
 The documented namespace hosts are `www.isapi.org` and `www.isapi.com`
 with path `/ver20/XMLSchema`. The vendor namespace

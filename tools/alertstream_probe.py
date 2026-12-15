@@ -34,7 +34,7 @@ KNOWN_ROOTS = frozenset({"EventNotificationAlert"})
 KNOWN_STATES = frozenset({"active", "inactive"})
 KNOWN_PROTOCOLS = frozenset({"HTTP", "HTTPS"})
 KNOWN_CID_CONTAINERS = frozenset({"cidEvent", "CIDEvent"})
-KNOWN_CID_TYPES = frozenset({"armAndDisarm"})
+KNOWN_CID_TYPES = frozenset({"armAndDisarm", "zoneAlarmTamper"})
 KNOWN_MEDIA = frozenset(
     {
         "multipart/mixed",
@@ -71,6 +71,11 @@ KNOWN_FIELDS = frozenset(
         "CIDEvent",
         "type",
         "uploadTime",
+        "upload",
+        "trigger",
+        "code",
+        "system",
+        "zone",
         "version",
         "dynChannelID",
         "Extensions",
@@ -756,6 +761,11 @@ def _reading(report: dict) -> list[str]:
             "The nested type armAndDisarm is the shared arm and disarm type from "
             "prior AX Pro HTTP observations. This sample does not say which transition it was."
         )
+    if "zoneAlarmTamper" in report["cid_types"]:
+        sentences.append(
+            "The nested zoneAlarmTamper token has been observed while armed. "
+            "It cannot establish the current alarm state or disarmed motion."
+        )
     if "cid_without_type" in notes:
         sentences.append(
             "A CID container has no nested type token, so arm and disarm cannot "
@@ -763,8 +773,8 @@ def _reading(report: dict) -> list[str]:
         )
     if "CIDEvent" in report["cid_containers"]:
         sentences.append(
-            "The container name CIDEvent matches the WebSocket worker casing. "
-            "Prior HTTP notes used cidEvent. Keep those observations separate."
+            "CIDEvent occurs in HTTP samples and in WebSocket worker output. "
+            "Casing alone cannot identify the transport."
         )
     if "attachment_present" in notes:
         sentences.append("A non-text part is reported by size only. Its bytes are omitted.")
@@ -1709,13 +1719,14 @@ def _apply_extracted(part: dict, extracted: dict, notes: list[str], token_base: 
     container = extracted["cid_container"]
     if container in KNOWN_CID_CONTAINERS:
         part["cid_container"] = container
-        if container == "CIDEvent":
-            _add_note(notes, "cid_container_websocket_casing")
     cid_type = extracted["cid_type_raw"]
     if cid_type in KNOWN_CID_TYPES:
         part["cid_type"] = cid_type
-        part["cid_type_label"] = "axpro_shared_arm_disarm"
-        _add_note(notes, "cid_type_shared_for_arm_and_disarm")
+        if cid_type == "armAndDisarm":
+            part["cid_type_label"] = "axpro_shared_arm_disarm"
+            _add_note(notes, "cid_type_shared_for_arm_and_disarm")
+        elif cid_type == "zoneAlarmTamper":
+            part["cid_type_label"] = "axpro_zone_alarm_tamper_token"
 
     if event_type == "videoloss" and part["event_state"] == "inactive":
         part["kind"] = "heartbeat"

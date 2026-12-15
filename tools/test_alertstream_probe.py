@@ -220,6 +220,33 @@ def test_heartbeat_pair_must_match_documented_spelling_and_state() -> None:
     assert other["event_types"] == []
 
 
+def test_zone_alarm_tamper_token_is_not_a_state_or_arm_transition() -> None:
+    event = {
+        "eventType": "cidEvent", "eventState": "active",
+        "CIDEvent": {
+            "type": "zoneAlarmTamper", "zone": int(ZONE_VALUE), "system": DEVICE_ID,
+            "code": 1103, "trigger": WHEN, "upload": WHEN, "name": PERSON,
+        },
+    }
+    inactive = {"eventType": "cidEvent", "eventState": "inactive"}
+    unknown = {"eventType": "cidEvent", "CIDEvent": {"type": NONCE}}
+    report = probe.analyze_bytes(multipart([
+        ("application/json", json.dumps(message).encode())
+        for message in (event, inactive, unknown)
+    ]))
+    assert_private(report)
+    assert report["cid_types"] == ["zoneAlarmTamper"]
+    assert report["heartbeat_count"] == 0
+    assert "CIDEvent.zone" in report["field_paths"]
+    assert "1103" not in probe.render_json(report) + probe.render_text(report)
+    first, second, third = report["parts"]
+    assert first["cid_type_label"] == "axpro_zone_alarm_tamper_token"
+    assert "cid_type_shared_for_arm_and_disarm" not in first["notes"]
+    assert second["cid_type"] is third["cid_type"] is None
+    assert "cid_type_withheld" in third["notes"]
+    assert "cannot establish the current alarm state" in probe.render_text(report)
+
+
 def test_cid_casing_and_missing_type() -> None:
     websocket_case = {
         "eventType": "cidEvent",
@@ -234,7 +261,7 @@ def test_cid_casing_and_missing_type() -> None:
     assert "CIDEvent.type" in report["field_paths"]
     assert "CIDEvent.uploadTime" in report["field_paths"]
     assert WHEN.encode() not in probe.render_json(report).encode()
-    assert "Keep those observations separate" in probe.render_text(report)
+    assert "Casing alone cannot identify the transport" in probe.render_text(report)
 
     missing = xml_alert("cidEvent", "active", "<cidEvent></cidEvent>")
     bare = probe.analyze_bytes(multipart([("application/xml", missing)]))
