@@ -5,7 +5,7 @@ from src.models import SessionLoginCap
 from src.helpers import xmlBuilder
 from src import consts
 
-@pytest.fixture(scope="session")
+@pytest.fixture
 def theaxpro():
     theaxpro = hikaxpro.HikAxPro("192.168.72.136", "blabla@blabla.com", "blabla")
     return theaxpro
@@ -231,10 +231,10 @@ def test_peripherals_status_success(theaxpro, **kwargs):
 @requests_mock.Mocker(kw='mock')
 def test_zone_status_success(theaxpro, **kwargs):    
     url = f"http://{theaxpro.host}{consts.Endpoints.ZoneStatus}"
-    responseJson = '{"ZoneList": []}'
+    responseJson = {"ZoneList": []}
     kwargs["mock"].get(url, json=responseJson, status_code=200)
     result = theaxpro.zone_status()
-    assert ("ZoneList" in result) is True
+    assert result == {"ZoneList": []}
 
 @requests_mock.Mocker(kw='mock')
 def test_bypass_zone(theaxpro, **kwargs):

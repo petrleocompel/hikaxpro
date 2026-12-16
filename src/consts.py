@@ -36,6 +36,7 @@ class Endpoints:
     RepeaterStatus = "/ISAPI/SecurityCP/status/repeaterStatus"
     KeypadStatus = "/ISAPI/SecurityCP/status/keypadStatus"
     OutputStatus = "/ISAPI/SecurityCP/status/outputStatus"
+    ACPowerStatus = "/ISAPI/SecurityCP/status/acPowerStatus"
     BatteriesStatus = "/ISAPI/SecurityCP/status/batteries"
     HostCapabilities = "/ISAPI/SecurityCP/control/capabilities"
     SystemDeviceInfo = "/ISAPI/System/deviceInfo"
