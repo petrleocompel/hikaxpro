@@ -22,6 +22,16 @@ Conventional commits, lowercase type prefix, imperative subject:
 
 One logical change per commit. Match existing history style (short subject, optional body explaining why).
 
+### Agent attribution
+
+Every commit containing agent work must end with one Git trailer per contributing agent, including the agent writing the commit when it contributed changes. The committing agent is responsible for preserving delegated contributions when combining or squashing work.
+
+```text
+Co-authored-by: Agent name <agent-email>
+```
+
+Use the actual agent and model from the task metadata and a verified or established repository identity. If the provider has no known address, use a clearly non-deliverable alias under `agents.invalid`. Keep the human Git author unchanged. Exclude review-only runs, failed runs without retained changes, and duplicate trailers. Verify trailers with `git log -1 --format='%(trailers:key=Co-authored-by)'` before handoff.
+
 ## Changelog (this library)
 
 Maintain root `CHANGELOG.md` in the same bullet style as HACS:
