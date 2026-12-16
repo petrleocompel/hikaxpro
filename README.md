@@ -10,24 +10,32 @@ Use the package manager [pip](https://pip.pypa.io/en/stable/) to install hikaxpr
 pip install hikaxpro
 ```
 
-## Usage
+## V3 beta usage
+
+The following example targets the v3 prerelease. Install a local build with
+`python -m pip install .` from this checkout. See the [migration guide](docs/V3.md)
+for compatibility changes, supported reads and Home Assistant adoption.
 
 ```python
-from hikaxpro import HikAxPro
+from hikaxpro import HikAxPro, errors
 
-axpro = HikAxPro("{host}", "{username}", "{password}")
-
-# returns 'True or False'
-axpro.arm_away()
-
-#returns 'True or False'
-axpro.disarm()
-
-# returns 'True or False'
-axpro.arm_home()
-
-axpro.disarm()
+panel = HikAxPro("{host}", "{username}", "{password}", timeout=10)
+try:
+    panel.connect_or_raise()
+    status = panel.host_status()
+except errors.LockedOut as exc:
+    print("Sign-in locked", exc.retry_after)
+except errors.BadCredentials:
+    print("Check the configured account")
+except errors.Unreachable:
+    print("Panel connection failed")
+except errors.HikAxProError as exc:
+    print(type(exc).__name__)
 ```
+
+For boolean sign-in checks, `connect()` remains available. Use
+`request_checked()` when a low-level caller needs typed HTTP and ISAPI errors.
+Keep session data and raw responses out of logs.
 
 ## Log history
 
