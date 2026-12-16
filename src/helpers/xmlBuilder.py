@@ -1,3 +1,5 @@
+from xml.sax.saxutils import escape
+
 import consts
 from xml.etree import ElementTree
 
@@ -7,7 +9,7 @@ def serialize_object(obj):
     
     for prop, value in vars(obj).items():
         if prop in consts.XML_SERIALIZABLE_NAMES:
-            result += f"<{prop}>{value}</{prop}>"
+            result += f"<{prop}>{escape(str(value))}</{prop}>"
     
     result += f"</{type(obj).__name__}>"
 

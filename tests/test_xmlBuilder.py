@@ -3,12 +3,22 @@ from src.helpers import xmlBuilder
 from src.models import SessionLogin
 
 
-def test_serializeObject():
-    sessionLogin = SessionLogin.SessionLogin("1", "blabla@bla.com", "blapass")
+def test_serialize_object():
+    session_login = SessionLogin.SessionLogin("1", "blabla@bla.com", "blapass")
+    session_login.ignored = "not-serialized"
 
-    serializedSession = xmlBuilder.serializeObject(sessionLogin)
+    serialized_session = xmlBuilder.serialize_object(session_login)
 
-    assert serializedSession == "<SessionLogin><sessionID>1</sessionID><password>blapass</password><userName>blabla@bla.com</userName><sessionIDVersion>2.1</sessionIDVersion></SessionLogin>"
+    assert serialized_session == (
+        "<SessionLogin>"
+        "<sessionID>1</sessionID>"
+        "<userName>blabla@bla.com</userName>"
+        "<password>blapass</password>"
+        "<sessionIDVersion>2.1</sessionIDVersion>"
+        "</SessionLogin>"
+    )
+    assert "ignored" not in serialized_session
+    assert "not-serialized" not in serialized_session
 
 def test_get_mac_address_of_interface():
     xmlData = """<NetworkInterfaceList version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">
