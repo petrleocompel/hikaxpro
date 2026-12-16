@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hikaxpro"
-version = "2.4.0"
+version = "3.0.0b1"
 description = "Hikvision AX Pro alarm kit ISAPI integration for home assistant alarm panel"
 readme = "README.md"
 authors = [
@@ -35,7 +35,7 @@ py-modules = ["hikaxpro", "consts"]
 packages = ["helpers", "models", "errors"]
 
 [tool.bumpver]
-current_version = "2.4.0"
+current_version = "3.0.0b1"
 version_pattern = "MAJOR.MINOR.PATCH[PYTAGNUM]"
 commit_message = "chore: release version {new_version}"
 commit = true
